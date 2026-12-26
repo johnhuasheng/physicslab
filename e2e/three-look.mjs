@@ -1,0 +1,5 @@
+// 3D 的手机布局与深色主题截图
+import { start, ok } from './lib.mjs'
+const L = await start({ w: 400, h: 820, touch: true }), P = L.page; await P.click('[data-mode=three]'); await P.waitForFunction(() => globalThis.__three?.l.link?.ready, null, { timeout: 30000 }); await L.wait(1500)
+const b = await (await P.$('.pad [aria-label=前进]')).boundingBox(), c = await P.context().newCDPSession(P); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 20, y: b.y + 20 }] }); await L.wait(3500); await L.shot('3d-phone'); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+const x = await P.evaluate(() => [...__three.l.sim.m.values()][0].b.translation().x); ok(x > 1, `触屏按住“前”，车前进 ${x.toFixed(2)} m`); await P.setViewportSize({ width: 1280, height: 760 }); await P.evaluate(() => { document.querySelector('[aria-label=视觉主题]').click() }); await P.click('text=工业设计深色'); await P.evaluate(() => { __three.v.auto = false; __three.v.ratio = 1; __three.v.useAO = true }); await L.wait(1500); await L.shot('3d-dark'); console.log(L.errors); await L.done()

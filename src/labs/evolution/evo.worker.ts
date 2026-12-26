@@ -1,0 +1,2 @@
+import { evaluate, verify, type EvoCfg, type Genome } from './creature'
+self.onmessage = (e: MessageEvent<{ id: number; g: Genome; c: EvoCfg; v?: any }>) => { const { id, g, c, v } = e.data; try { self.postMessage({ id, r: v ? verify(g, c, v) : evaluate(g, c) }) } catch (x) { self.postMessage({ id, r: { fit: 0, dist: 0, time: 0, energy: 0, height: 0, fell: true, dq: '计算错误：' + (x as Error).message } }) } }

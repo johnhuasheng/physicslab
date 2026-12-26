@@ -1,0 +1,27 @@
+// 第二阶段验收：用鼠标逐个使用连接件工具，运行后按物理结果判定
+import { start, ok } from './lib.mjs'
+const L = await start(), P = L.page
+const fresh = async () => { await P.click('button[title=新建场景]'); await L.st(() => { __lab.stage.view = { x: 0, y: 2.6, zoom: 90 } }); await L.wait(60) }
+const box = async (x0, y0, x1, y1) => { await L.tool('box'); await L.drag([x0, y0], [x1, y1]) }, circ = async (x, y, r) => { await L.tool('circle'); await L.drag([x, y], [x + r, y]) }
+const link = async (t, a, b) => { await L.tool(t); if (b) await L.drag(a, b); else await L.click(...a) }
+const pose = () => L.st(() => { const l = __lab.sim, d = __lab.useLab.getState().doc; return d.bodies.map(b => ({ ...l.pose(b.id), n: b.name })) }), joints = () => L.st(() => __lab.useLab.getState().doc.joints)
+const run = async (s, n) => { const need = s; await P.click('button.play'); await P.waitForFunction(q => __lab.sim.snap?.t >= q, need, { timeout: 20000 }); if (n) await L.shot('tool-' + n); await P.click('button.play'); return pose() }
+const near = (a, b, e) => Math.abs(a - b) < e, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+let r, j
+
+await fresh(); await box(-1.5, 2, 0.2, 2.5); await box(-0.2, 2, 1.5, 2.5); await link('weld', [0, 2.25]); r = await run(1.6); ok(near(r[1].x - r[0].x, 1.3, 0.02) && near(r[0].a, r[1].a, 0.02), '固定连接：落地后两块仍为一体')
+await fresh(); await box(-0.4, 3, 0.4, 3.6); await link('prismatic', [0, 3.3], [1, 3.8]); r = await run(1, 'prismatic'); j = await joints(); { const s = (r[0].y - 3.3) / r[0].x; ok(j.length === 1 && near(s, 0.5, 0.03) && r[0].x < -0.5, `滑动关节：沿 26.6° 斜轴下滑，斜率 ${s.toFixed(3)}`) }
+await fresh(); await box(-1.5, 1, 1.5, 1.5); await circ(-1, 0.9, 0.4); await circ(1, 0.9, 0.4); await link('wheel', [-1, 0.9]); await link('wheel', [1, 0.9]); j = await joints(); r = await run(2, 'wheel'); ok(j.length === 2 && j.every(q => q.type === 'wheel') && near(r[1].y, 0.4, 0.03) && r[0].y > 0.7 && near(r[0].a, 0, 0.05), `悬挂轮轴：车轮着地，车身由弹簧支撑在 ${r[0].y.toFixed(2)} m`)
+await fresh(); await box(-0.3, 2, 0.3, 2.5); await link('spring', [0, 2.25], [0, 4.5]); j = await joints(); r = await run(1); ok(j[0]?.type === 'spring' && !j[0].a && r[0].y > 1 && r[0].y < 2.3, `弹簧：悬挂重物在 ${r[0].y.toFixed(2)} m 处振动`)
+await fresh(); await circ(1.5, 4.5, 0.25); await link('rope', [1.5, 4.5], [0, 4.5]); r = await run(1.2); ok(near(D(r[0], { x: 0, y: 4.5 }), 1.5, 0.02), `绳索：摆动时到悬点距离保持 ${D(r[0], { x: 0, y: 4.5 }).toFixed(3)} m`)
+await fresh(); await circ(1.6, 4.5, 0.25); await link('chain', [1.6, 4.5], [0, 4.5]); r = await run(1.5, 'chain'); ok(r.length > 6 && D(r[0], { x: 0, y: 4.5 }) < 1.95 && r[0].y > 2.4, `链条：${r.length - 1} 节链接悬挂重物，末端距离 ${D(r[0], { x: 0, y: 4.5 }).toFixed(2)} m`)
+await fresh(); await box(-1.4, 1.5, -0.6, 2.3); await box(0.8, 1.5, 1.2, 1.9); await link('pulley', [-1, 1.9], [1, 1.7]); j = await joints(); r = await run(0.8, 'pulley'); ok(j[0]?.type === 'pulley' && r[0].y < 1.85 && r[1].y > 1.72 && near(1.9 - r[0].y, r[1].y - 1.7, 0.03), `滑轮组：重侧下降 ${(1.9 - r[0].y).toFixed(3)}，轻侧上升 ${(r[1].y - 1.7).toFixed(3)}`)
+await fresh(); await box(-0.5, 0, 0.5, 0.5); await link('hydraulic', [0, 0.25], [0, 1.25]); j = await joints(); ok(j[0]?.type === 'hydraulic', '液压缸：已创建')
+await L.st(() => { const s = __lab.useLab.getState(); s.edit(d => ({ ...d, joints: d.joints.map(j => ({ ...j, a: null, cyl: { ...j.cyl, target: 1 } })) })) }); r = await run(1.5); ok(near(D(r[0], { x: 0, y: 1.25 }), j[0].cyl.hi, 0.03) || r[0].y < 0.3, `液压缸：伸长到 ${D(r[0], { x: 0, y: 1.25 }).toFixed(2)} m（行程上限 ${j[0].cyl.hi}）`)
+// 齿轮：放第一个，再在旁边放第二个，自动啮合
+for (const contact of [false, true]) { await fresh(); await L.tool('gear'); if (contact) await P.click('.opts .chk input'); await L.click(-1, 2.5); const nt = await P.$('.opts input[type=text] >> nth=1'); await nt.fill('10'); await nt.press('Enter'); await L.click(0.55, 2.5); const nt2 = await P.$('.opts input[type=text] >> nth=1'); await nt2.fill('20'); await nt2.press('Enter')
+  j = await joints(); await link('motor', [-1, 2.5]); await L.shot('tool-gear-' + (contact ? 'c' : 'j')); const j2 = await joints(); console.log('   ', j2.map(q => q.type + (q.motor?.on ? '*' : '')).join(' ')); r = await run(3); const k = r[0].w / r[1].w; ok(near(k, -0.5, contact ? 0.06 : 0.01), `齿轮（${contact ? '轮齿接触' : '约束'}）：转速比 ${k.toFixed(3)}，应为 -0.5`); if (contact) { await L.tool('gear'); await P.click('.opts .chk input') } }
+await fresh(); await L.tool('gear'); await L.click(0, 2.5); await L.tool('rack'); await L.click(0, 1.4); await link('motor', [0, 2.5]); j = await joints(); r = await run(0.5, 'rack'); console.log('   ', j.map(q => q.type).join(' ')); ok(near(Math.abs(r[1].vx), Math.abs(r[0].w), 0.05) && Math.abs(r[1].vx) > 0.1, `齿轮齿条：齿条速度 ${r[1].vx.toFixed(3)}，节圆线速度 ${(r[0].w * 1).toFixed(3)}`)
+await fresh(); await circ(-1.2, 2.5, 0.4); await circ(1.2, 2.5, 0.8); await link('motor', [-1.2, 2.5]); await link('revolute', [1.2, 2.5]); await link('belt', [-1.2, 2.5], [1.2, 2.5]); r = await run(1.5, 'belt'); ok(near(r[0].w / r[1].w, 2, 0.03), `皮带传动：转速比 ${(r[0].w / r[1].w).toFixed(3)}，应为 2`)
+await fresh(); await circ(-1.2, 2.5, 0.5); await circ(1.2, 2.5, 0.5); await link('motor', [-1.2, 2.5]); await link('revolute', [1.2, 2.5]); await link('cardan', [-1.2, 2.5], [1.2, 2.5]); r = await run(1.5, 'cardan'); { const k = r[1].w / r[0].w, b = 0.6; ok(k >= Math.cos(b) - 0.02 && k <= 1 / Math.cos(b) + 0.02 && Math.abs(k - 1) > 1e-4, `万向连接：瞬时转速比 ${k.toFixed(3)}，允许范围 ${Math.cos(b).toFixed(3)} 到 ${(1 / Math.cos(b)).toFixed(3)}`) }
+console.log(L.errors); ok(!L.errors.length, '无控制台错误'); await L.done()

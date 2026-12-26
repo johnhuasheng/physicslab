@@ -1,0 +1,48 @@
+export interface Param { k: string; label: string; type: 'num' | 'body' | 'joint' | 'select' | 'text' | 'bool'; opts?: string[]; unit?: string; step?: number }
+export interface NodeType { name: string; cat: '传感器' | '信号源' | '逻辑' | '执行器' | '显示'; ins: string[]; outs: string[]; def: Record<string, any>; params: Param[]; help: string }
+const n = (k: string, label: string, unit = '', step = 0.1): Param => ({ k, label, type: 'num', unit, step })
+const B: Param = { k: 'body', label: '物体', type: 'body' }, J: Param = { k: 'joint', label: '连接件', type: 'joint' }
+const zone = [n('x', '中心 x', 'm'), n('y', '中心 y', 'm'), n('w', '宽', 'm'), n('h', '高', 'm')]
+const ray = [n('lx', '安装点 x', 'm'), n('ly', '安装点 y', 'm'), n('dir', '方向', '°', 5), n('max', '量程', 'm')]
+export const NODE_TYPES: Record<string, NodeType> = {
+  pos: { name: '位置传感器', cat: '传感器', ins: [], outs: ['x', 'y'], def: {}, params: [B], help: '输出物体位置（米）' },
+  vel: { name: '速度传感器', cat: '传感器', ins: [], outs: ['vx', 'vy', '|v|'], def: {}, params: [B], help: '输出速度分量与速率（m/s）' },
+  angle: { name: '角度传感器', cat: '传感器', ins: [], outs: ['θ°', 'ω°/s'], def: {}, params: [B], help: '物体姿态角与角速度（陀螺仪）' },
+  jangle: { name: '关节编码器', cat: '传感器', ins: [], outs: ['角度', '转速'], def: {}, params: [J], help: '转动关节输出角度(°)与转速(rpm)，滑动关节输出位移(m)与速度(m/s)' },
+  range: { name: '距离传感器', cat: '传感器', ins: [], outs: ['d', '命中'], def: { lx: 0, ly: 0, dir: 0, max: 5 }, params: [B, ...ray], help: '从安装点射出一条测距射线' },
+  photo: { name: '光电传感器', cat: '传感器', ins: [], outs: ['遮挡'], def: { lx: 0, ly: 0, dir: -90, max: 3, filter: '' }, params: [B, ...ray, { k: 'filter', label: '只响应名称或材料', type: 'text' }], help: '光束被物体遮挡时输出 1' },
+  force: { name: '压力传感器', cat: '传感器', ins: [], outs: ['N', '接触'], def: {}, params: [B], help: '物体所受接触合力（牛）' },
+  touch: { name: '碰撞传感器', cat: '传感器', ins: [], outs: ['接触'], def: {}, params: [B, { k: 'other', label: '仅与此物体', type: 'body' }], help: '有接触时输出 1' },
+  jforce: { name: '关节测力计', cat: '传感器', ins: [], outs: ['F', 'T'], def: {}, params: [J], help: '约束反力(N)与力矩(N·m)' },
+  zone: { name: '区域传感器', cat: '传感器', ins: [], outs: ['有', '数量'], def: { x: 0, y: 1, w: 1, h: 1, filter: '' }, params: [...zone, { k: 'filter', label: '只统计名称或材料', type: 'text' }], help: '统计区域内的动态物体' },
+  const: { name: '常数', cat: '信号源', ins: [], outs: ['值'], def: { v: 1 }, params: [n('v', '数值')], help: '固定数值' },
+  slider: { name: '滑块', cat: '信号源', ins: [], outs: ['值'], def: { v: 0, lo: -100, hi: 100 }, params: [n('v', '初值'), n('lo', '最小'), n('hi', '最大')], help: '运行时可拖动调节' },
+  button: { name: '开关按钮', cat: '信号源', ins: [], outs: ['状态'], def: { v: false }, params: [{ k: 'v', label: '初始接通', type: 'bool' }], help: '点击切换 0/1' },
+  key: { name: '键盘按键', cat: '信号源', ins: [], outs: ['按下'], def: { key: 'ArrowRight' }, params: [{ k: 'key', label: '按键', type: 'select', opts: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', 'q', 'e'] }], help: '按住时输出 1' },
+  wave: { name: '信号发生器', cat: '信号源', ins: [], outs: ['值'], def: { kind: 'sine', f: 1, amp: 1, off: 0, ph: 0, duty: 0.5 }, params: [{ k: 'kind', label: '波形', type: 'select', opts: ['sine', 'square', 'tri', 'saw'] }, n('f', '频率', 'Hz'), n('amp', '幅值'), n('off', '偏置'), n('ph', '相位（周期）', '', 0.05), n('duty', '占空比', '', 0.05)], help: '正弦、方波、三角、锯齿' },
+  seq: { name: '程序给定', cat: '信号源', ins: [], outs: ['值'], def: { pts: '0:0, 2:1, 4:0', loop: true }, params: [{ k: 'pts', label: '时间:值', type: 'text' }, { k: 'loop', label: '循环', type: 'bool' }], help: '按“时间:数值”列表线性插值输出设定值，用于给伺服系统编程' },
+  time: { name: '仿真时间', cat: '信号源', ins: [], outs: ['t'], def: {}, params: [], help: '秒' },
+  and: { name: 'AND 与', cat: '逻辑', ins: ['a', 'b', 'c'], outs: ['q'], def: {}, params: [], help: '所有已接输入为 1 时输出 1' },
+  or: { name: 'OR 或', cat: '逻辑', ins: ['a', 'b', 'c'], outs: ['q'], def: {}, params: [], help: '任一输入为 1 时输出 1' },
+  not: { name: 'NOT 非', cat: '逻辑', ins: ['a'], outs: ['q'], def: {}, params: [], help: '取反' },
+  xor: { name: 'XOR 异或', cat: '逻辑', ins: ['a', 'b'], outs: ['q'], def: {}, params: [], help: '两输入不同则输出 1' },
+  cmp: { name: '比较器', cat: '逻辑', ins: ['a', 'b'], outs: ['q'], def: { op: '>', v: 0, hys: 0 }, params: [{ k: 'op', label: '关系', type: 'select', opts: ['>', '<', '='] }, n('v', 'b 未接时的阈值'), n('hys', '回差')], help: 'a 与 b 比较，支持回差' },
+  timer: { name: '定时器', cat: '逻辑', ins: ['in'], outs: ['q'], def: { mode: 'on', T: 1 }, params: [{ k: 'mode', label: '模式', type: 'select', opts: ['on', 'off', 'pulse'] }, n('T', '时间', 's')], help: 'on 接通延时，off 断开延时，pulse 上升沿脉冲' },
+  counter: { name: '计数器', cat: '逻辑', ins: ['脉冲', '清零'], outs: ['数', '到'], def: { n: 5, wrap: false }, params: [n('n', '设定值', '', 1), { k: 'wrap', label: '到数后归零', type: 'bool' }], help: '对上升沿计数' },
+  latch: { name: '锁存器', cat: '逻辑', ins: ['S', 'R'], outs: ['Q', '/Q'], def: {}, params: [], help: 'RS 锁存，复位优先' },
+  pid: { name: 'PID 控制器', cat: '逻辑', ins: ['设定', '反馈', '使能'], outs: ['u', 'e'], def: { kp: 1, ki: 0, kd: 0, sp: 0, lim: 100 }, params: [n('kp', 'Kp'), n('ki', 'Ki'), n('kd', 'Kd'), n('sp', '设定值（未接时）'), n('lim', '输出限幅')], help: '带微分滤波与抗积分饱和' },
+  math: { name: '数值运算', cat: '逻辑', ins: ['a', 'b'], outs: ['y'], def: { op: '+', v: 0 }, params: [{ k: 'op', label: '运算', type: 'select', opts: ['+', '-', '×', '÷', 'min', 'max', 'abs', 'sin', 'clamp', 'mod', '∫', 'd/dt'] }, n('v', 'b 未接时的值')], help: '加减乘除、限幅、积分、微分等' },
+  mix: { name: '选择器', cat: '逻辑', ins: ['sel', 'a', 'b'], outs: ['y'], def: { a: 1, b: 0 }, params: [n('a', 'a 缺省'), n('b', 'b 缺省')], help: 'sel 为 1 输出 a，否则输出 b' },
+  motor: { name: '电机驱动', cat: '执行器', ins: ['给定', '使能'], outs: [], def: { mode: 'speed', gain: 1, free: false }, params: [J, { k: 'mode', label: '模式', type: 'select', opts: ['speed', 'torque'] }, n('gain', '增益')], help: '转速(rpm，逆时针为正)或力矩(N·m)给定；滑动关节为 m/s' },
+  dcmotor: { name: '直流电机', cat: '执行器', ins: ['电压 V'], outs: ['电流 A', '转速 rpm'], def: { R: 0.5, L: 0.05, K: 2, Um: 400 }, params: [J, n('R', '电枢电阻', 'Ω'), n('L', '电枢电感', 'H', 0.01), n('K', '转矩常数', 'N·m/A'), n('Um', '电压限幅', 'V', 10)], help: '求解 L·di/dt = U − R·i − K·ω，输出力矩 K·i 驱动转动关节，可做电流、转速双闭环' },
+  cyl: { name: '直线执行器', cat: '执行器', ins: ['行程'], outs: [], def: {}, params: [J], help: '液压缸目标行程 0..1' },
+  brake: { name: '制动器', cat: '执行器', ins: ['制动'], outs: [], def: {}, params: [J], help: '抱死转动关节' },
+  switch: { name: '连接开关', cat: '执行器', ins: ['接通'], outs: [], def: { inv: false }, params: [J, { k: 'inv', label: '反相', type: 'bool' }], help: '接通或断开一个连接件' },
+  thrust: { name: '推进器', cat: '执行器', ins: ['推力'], outs: [], def: { F: 100, dir: 90, lx: 0, ly: 0 }, params: [B, n('F', '最大推力', 'N', 10), n('dir', '方向', '°', 5), n('lx', '作用点 x', 'm'), n('ly', '作用点 y', 'm')], help: '随物体转动的推力' },
+  magnet: { name: '电磁铁', cat: '执行器', ins: ['通电'], outs: [], def: { F: 2000, range: 1.5, lx: 0, ly: 0 }, params: [B, n('F', '最大吸力', 'N', 50), n('range', '范围', 'm'), n('lx', '磁极 x', 'm'), n('ly', '磁极 y', 'm')], help: '吸引范围内的钢铁物体（近似模型）' },
+  conveyor: { name: '传送带驱动', cat: '执行器', ins: ['速度'], outs: [], def: { v: 1 }, params: [B, n('v', '增益')], help: '设定物体表面速度' },
+  collider: { name: '碰撞开关', cat: '执行器', ins: ['碰撞'], outs: [], def: {}, params: [B], help: '控制物体是否参与碰撞，可模拟道岔、前后错开的轨道' },
+  spawner: { name: '物料发生器', cat: '执行器', ins: ['触发'], outs: ['数'], def: { x: 0, y: 4, max: 100, items: [] }, params: [n('x', 'x', 'm'), n('y', 'y', 'm'), n('max', '上限', '', 1)], help: '上升沿时生成一个物料' },
+  remover: { name: '物料回收区', cat: '执行器', ins: [], outs: ['数'], def: { x: 0, y: 0, w: 1, h: 1 }, params: zone, help: '回收进入区域的运行时物料' },
+  scope: { name: '示波器', cat: '显示', ins: ['1', '2', '3', '4'], outs: [], def: {}, params: [], help: '四通道波形显示' },
+}

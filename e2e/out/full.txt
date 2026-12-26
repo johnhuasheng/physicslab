@@ -1,0 +1,98 @@
+
+== car
+[["矩形","box","wood",-2.99,0.95],["圆形","circle","rubber",-3.9,0.55],["圆形","circle","rubber",-2.1,0.55]]
+[["revolute","矩形","圆形",{"on":true,"speed":60,"torque":1040,"dir":1,"accel":120}],["revolute","矩形","圆形",{"on":true,"speed":60,"torque":1040,"dir":1,"accel":120}]]
+{
+  t: 5.166666666666713,
+  x: 11.453140258789062,
+  vx: 3.1054458618164062,
+  a: -0.0004190217878203839,
+  wheel: -6.2831854820251465,
+  mode: 'worker',
+  ms: 0.05785034469063284,
+  rate: 1,
+  fps: 28
+}
+[]
+
+== touch
+{ b: [ 'box', 'circle', 'circle' ], j: 2 }
+
+== edit
+[]
+
+== tools
+    revolute* revolute gear
+    revolute* revolute
+    revolute prismatic gear
+[]
+
+== exports
+[["wave","no5mx01"],["motor","no6f57c"],["scope","no79w4w"]]
+[]
+
+== examples
+[]
+
+== liquid
+
+== optics
+[]
+
+== em
+dipole [ '中垂面 0.3 m 处场强 | 196.8 V/m | 196.8 V/m' ]
+cyclo [ '0.8×10⁶ m/s 质子轨道半径 | 测量中 | 41.76 mm', '周期 | 测量中 | 328 ns' ]
+selector [ '选中质子的横向偏移 | 测量中 | 0 m' ]
+mass [ '氖 20 落点间距 | 测量中 | 82.88 mm', '氖 22 落点间距 | 测量中 | 91.17 mm' ]
+crt [ '屏上偏转量 | 53.26 mm | 53.19 mm' ]
+magnet [ '轴线 0.6 m 处磁感应强度 | 3.736 µT | 3.737 µT' ]
+[]
+
+== evo
+4.51 4.51 4.51 4.51 4.51 5.66 5.66 5.66 5.66 5.66
+[]
+
+== challenges
+[]
+
+== three
+  得分 3.64 重放 2.84,0.70,0.52
+[]
+
+== creature3
+[]
+
+== logic3
+[]
+
+== response
+step 上升时间0.725 s超调量0.9 %调节时间3.233 s稳态误差2.84e-6均方根误差68.99
+[]
+
+== gpu
+  [.WebGL-0x2bc02a9e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [.WebGL-0x2bc02a9e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [.WebGL-0x2bc02a9e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [.WebGL-0x2bc02a9e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+{
+  dev: 'CPU',
+  n: 811,
+  oil: 203,
+  wrong: 0.08374384236453201,
+  imm: 0.48810709847344325,
+  top: 1.6869320551554363,
+  ms: 1.8677146733184387,
+  bad: false
+} {
+  dev: 'GPU',
+  n: 811,
+  oil: 203,
+  wrong: 0.08374384236453201,
+  imm: 0.46893529759513025,
+  top: 1.6756905595461529,
+  ms: 96.60385840387153,
+  bad: false
+}
+[]
+
+全部通过

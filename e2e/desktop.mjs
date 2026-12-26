@@ -1,0 +1,9 @@
+// 桌面外壳验收（Linux 下用 xvfb-run 运行）
+import { _electron } from 'playwright'
+import { ok } from './lib.mjs'
+const exe = process.argv[2], app = await _electron.launch({ ...(exe ? { executablePath: exe } : {}), args: [...(exe ? [] : ['.']), '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-fake-device-for-media-stream'] }), P = await app.firstWindow(), err = []; P.on('console', m => m.type() === 'error' && err.push(m.text())); P.on('pageerror', e => err.push(e.message))
+await P.waitForFunction(() => globalThis.__lab?.inter, null, { timeout: 30000 }); ok(P.url().startsWith('app://'), '从 app:// 本地协议加载'); await P.click('.top .play'); await P.waitForTimeout(1200); await P.screenshot({ path: 'e2e/out/desktop.png' })
+ok(await P.evaluate(() => fetch('https://example.com').then(() => false, () => true)), '联网请求被拦截'); ok(await P.evaluate(() => fetch('mediapipe/hand_landmarker.task').then(r => r.ok)), '手势模型从本地读取')
+ok(await P.evaluate(() => navigator.mediaDevices.getUserMedia({ video: true }).then(s => (s.getTracks().forEach(t => t.stop()), true), e => String(e))) === true, '允许摄像头'); ok(await P.evaluate(() => navigator.mediaDevices.getUserMedia({ audio: true }).then(() => false, () => true)), '拒绝麦克风')
+await P.click('[data-mode=three]'); await P.waitForFunction(() => globalThis.__three?.l.link?.ready, null, { timeout: 30000 }); await P.click('.lbar .play'); await P.waitForFunction(() => __three.l.sim.t > 0.5, null, { timeout: 40000 }).catch(() => 0); ok(await P.evaluate(() => __three.l.sim.t) > 0.5, '3D 实验室可运行'); await P.screenshot({ path: 'e2e/out/desktop3d.png' })
+await P.click('[data-mode=mech]'); await P.evaluate(() => indexedDB.databases()).then(d => ok(d.length > 0, '本地数据库可用')); console.log(err.filter(e => !e.includes('example.com') && !e.includes('ERR_BLOCKED'))); await app.close()

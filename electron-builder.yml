@@ -1,0 +1,19 @@
+appId: local.physicslab.desktop
+productName: PhysicsLab
+directories: { output: release, buildResources: build }
+# 前端依赖已由 Vite 打进 dist，安装包不需要 node_modules
+files: ["dist/**", "electron/**", "package.json", "!node_modules/**"]
+electronLanguages: [zh-CN, en-US]
+npmRebuild: false
+compression: normal
+win:
+  icon: build/icon.ico
+  target: [{ target: nsis, arch: [x64] }, { target: portable, arch: [x64] }]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: PhysicsLab-安装程序-${version}.exe
+  shortcutName: PhysicsLab 物理实验室
+portable: { artifactName: "PhysicsLab-免安装-${version}.exe" }
+linux: { target: dir }
+publish: null

@@ -1,0 +1,9 @@
+// PID 响应面板与进化策略界面验收
+import { start, ok } from './lib.mjs'
+const L = await start({ w: 1360, h: 860 }), P = L.page
+await P.click('button[title=示例场景]'); await P.click('[data-ex="33"]'); await L.wait(600); if (await P.evaluate(() => !document.querySelector('.bt'))) await P.click('[title=展开数据面板]')
+await P.click('.bt >> text=PID 响应'); await L.wait(200); await P.evaluate(() => 0); if (await P.locator('button:has-text("运行")').count()) await P.locator('.play').first().click().catch(() => 0); await L.wait(6000); const k = await P.getAttribute('[data-pid]', 'data-pid'), t = await P.textContent('[data-pid]'); console.log(k, t); ok(!!k && /稳态误差/.test(t), 'PID 面板给出指标'); await L.shot('pid-33')
+const [d] = await Promise.all([P.waitForEvent('download'), P.locator('.chart .btn', { hasText: 'CSV' }).click()]); const s = (await import('node:fs')).readFileSync(await d.path(), 'utf8').split('\n'); ok(s[0].includes('设定值') && s.length > 50, `导出 ${s.length - 1} 行响应数据`)
+await P.click('[data-mode=evo]'); await L.wait(500); await P.selectOption('[aria-label="训练算法"]', 'es'); await P.click('text=重新开始'); await P.click('text=开始训练'); await P.waitForFunction(() => __evo.session.s.gen >= 5, null, { timeout: 60000 }); ok(await P.evaluate(() => !!__evo.session.s.es && __evo.session.s.es.g >= 5), '进化策略训练进行中'); ok(parseFloat(await P.textContent('[data-sigma]')) > 0, '显示当前步长'); await L.shot('evo-es'); await P.click('text=暂停训练'); await L.wait(1500)
+const g = await P.evaluate(() => __evo.session.s.gen); await P.reload(); await P.waitForFunction(() => globalThis.__lab?.inter); await P.click('[data-mode=evo]'); await L.wait(600); ok(await P.evaluate(() => __evo.session.s.es?.g) >= 5, '刷新后分布状态仍在'); await P.click('text=继续训练'); await P.waitForFunction(g => __evo.session.s.gen > g, g, { timeout: 30000 }); ok(true, '可以继续训练')
+console.log(L.errors); ok(!L.errors.length, '无控制台错误'); await L.done()
