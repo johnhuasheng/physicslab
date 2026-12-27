@@ -1,3 +1,23 @@
+# PhysicsLab 物理沙盒 1.5.1
+
+手绘刚体，用关节、弹簧、齿轮和电机搭建机构，运行仿真后观察运动与约束。包含二维和三维实验场景。
+
+[打开在线演示](https://johnhuasheng.github.io/project-gallery/play/physicslab/) · [手机与电脑浏览](https://johnhuasheng.github.io/project-gallery/physicslab/) · [作品目录](https://johnhuasheng.github.io/project-gallery/)
+
+## 从这里开始
+
+- [操作文档](https://github.com/johnhuasheng/physicslab/tree/main/docs)
+- [实现源码](https://github.com/johnhuasheng/physicslab/tree/main/src)
+- [场景截图](https://github.com/johnhuasheng/physicslab/tree/main/e2e/out)
+
+手机可查看项目介绍。在线操作建议使用电脑，部分交互依赖键盘、鼠标或 WebGL。
+
+[MIT 许可](./LICENSE) · MIT 仅适用于 johnhuasheng 有权许可的原创程序代码。第三方代码、教程与示例、课程文档、数据、模型、硬件设计、字体和影音图片均保留各自权利及原许可。
+
+---
+
+## 原项目文档
+
 # PhysicsLab 无限物理实验室
 
 手绘式交互物理沙盒：画出图形，用关节、弹簧、齿轮、电机组装，点击运行，由物理引擎实时计算运动。
